@@ -1,17 +1,28 @@
 import os
-
+import streamlit as st
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
 # ---------------------------------------------------------------------------
-# API configuration — internal only; never expose in the UI
+# API configuration — read from secrets (Streamlit Cloud) or .env (local)
 # ---------------------------------------------------------------------------
-GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "").strip()
-GROQ_MODEL: str = os.getenv("GROQ_MODEL", os.getenv("LLM_MODEL", "openai/gpt-oss-120b")).strip()
-EMBEDDING_MODEL: str = os.getenv(
+
+def _get_secret_or_env(key: str, default: str = "") -> str:
+    """Try st.secrets first, then os.getenv, then default."""
+    try:
+        value = st.secrets.get(key)
+        if value:
+            return str(value).strip()
+    except Exception:
+        pass
+    return os.getenv(key, default).strip()
+
+GROQ_API_KEY: str = _get_secret_or_env("GROQ_API_KEY")
+GROQ_MODEL: str = _get_secret_or_env("GROQ_MODEL", "openai/gpt-oss-120b")
+EMBEDDING_MODEL: str = _get_secret_or_env(
     "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
-).strip()
+)
 
 # ---------------------------------------------------------------------------
 # Application branding
@@ -61,10 +72,9 @@ SUGGESTED_QUERIES: list[str] = [
     "Which BNS section deals with theft?",
     "Which BNS section deals with murder?",
     "Which BNS section deals with rape?",
-    
 ]
 
-# Supplementary dark-theme CSS injected alongside the main stylesheet in ui.py
+# Supplementary dark-theme CSS
 DARK_THEME_CSS: str = """
     .stApp {
         background: #0d1b2a;

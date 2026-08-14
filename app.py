@@ -125,6 +125,13 @@ def _build_knowledge_base() -> tuple:
 # Boot — runs only when data_loaded is False
 # ---------------------------------------------------------------------------
 if not st.session_state.data_loaded:
+    # Check if API key is available before starting
+    if not GROQ_API_KEY:
+        st.error(
+            "GROQ_API_KEY is missing. Please add it to Streamlit secrets (or .env for local development)."
+        )
+        st.stop()
+
     with st.spinner("Preparing the legal knowledge base — this takes a moment on first run..."):
         try:
             _store, _stats = _build_knowledge_base()
